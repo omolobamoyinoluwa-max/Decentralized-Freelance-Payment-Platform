@@ -136,7 +136,10 @@ reputationRouter.post("/", requireAuth, validate(submitSchema), async (req, res,
 reputationRouter.get("/:address/ratings", async (req, res, next) => {
   try {
     const ratings = await prisma.rating.findMany({
-      where: { ratee: { stellarAddress: req.params.address } },
+      where: {
+        ratee: { stellarAddress: req.params.address },
+        job: { status: "COMPLETED", escrowId: { not: null } },
+      },
       include: {
         job: { select: { id: true, title: true, escrowId: true, status: true } },
         rater: { select: { stellarAddress: true } },
@@ -161,7 +164,10 @@ reputationRouter.get("/:address/ratings", async (req, res, next) => {
 reputationRouter.get("/:address", async (req, res, next) => {
   try {
     const ratings = await prisma.rating.findMany({
-      where: { ratee: { stellarAddress: req.params.address } },
+      where: {
+        ratee: { stellarAddress: req.params.address },
+        job: { status: "COMPLETED", escrowId: { not: null } },
+      },
       select: {
         score: true,
         job: { select: { totalAmount: true } },

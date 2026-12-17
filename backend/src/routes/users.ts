@@ -255,9 +255,21 @@ const getFreelancersHandler = async (
         WITH rating_metrics AS (
           SELECT
             r."rateeId",
-            AVG(r."score")::float AS "averageScore",
-            COUNT(*)::int AS "totalRatings"
+            COALESCE(
+              SUM(r."score"::numeric * TRUNC(j."totalAmount" * 10000000))
+                FILTER (WHERE TRUNC(j."totalAmount" * 10000000) > 0)
+              / NULLIF(
+                SUM(TRUNC(j."totalAmount" * 10000000))
+                  FILTER (WHERE TRUNC(j."totalAmount" * 10000000) > 0),
+                0
+              ),
+              0
+            )::float AS "averageScore",
+            COUNT(*) FILTER (WHERE TRUNC(j."totalAmount" * 10000000) > 0)::int AS "totalRatings"
           FROM "Rating" r
+          INNER JOIN "Job" j ON j."id" = r."jobId"
+          WHERE j."status"::text = 'COMPLETED'
+            AND j."escrowId" IS NOT NULL
           GROUP BY r."rateeId"
         ),
         job_metrics AS (
